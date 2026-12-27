@@ -100,15 +100,22 @@ require_once __DIR__ . '/dados.php';
         </label>
 
         <label>Forma de pagamento:
-          <select id="cliente-pagamento" required>
+          <select id="cliente-pagamento" onchange="alternarCampoTroco()" required>
             <option value="Pix">Pix</option>
             <option value="Cartão na entrega">Cartão na entrega</option>
             <option value="Dinheiro">Dinheiro</option>
           </select>
         </label>
 
+        <div id="campo-troco" class="campo-troco" style="display: none;">
+          <label>Troco para quanto? (R$):
+            <input type="number" id="cliente-troco-para" step="0.01" min="0" placeholder="Ex.: 50.00" oninput="atualizarTroco()">
+          </label>
+          <p id="preview-troco" class="preview-troco"></p>
+        </div>
+
         <label>Observações (opcional):
-          <textarea id="cliente-obs" rows="2" placeholder="Ex.: Sem cebola, talher descartável, troco para R$ 50..."></textarea>
+          <textarea id="cliente-obs" rows="2" placeholder="Ex.: Sem cebola, talher descartável..."></textarea>
         </label>
 
         <button type="submit" class="btn-whatsapp">Enviar Pedido pelo WhatsApp</button>
