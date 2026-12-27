@@ -69,6 +69,30 @@ $extras = [
         'preco' => 3.00,
     ],
 ];
+
+// Regiões / bairros e respectivas taxas de entrega (edite conforme sua área)
+$taxasEntrega = [
+    [
+        'id' => 'retirada',
+        'regiao' => 'Retirada no local',
+        'taxa' => 0.00,
+    ],
+    [
+        'id' => 'centro',
+        'regiao' => 'Centro / Próximo',
+        'taxa' => 5.00,
+    ],
+    [
+        'id' => 'intermediario',
+        'regiao' => 'Bairros vizinhos',
+        'taxa' => 8.00,
+    ],
+    [
+        'id' => 'distante',
+        'regiao' => 'Região mais afastada',
+        'taxa' => 12.00,
+    ],
+];
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -140,14 +164,30 @@ $extras = [
     <section class="pedido">
       <h2>Finalizar Pedido</h2>
       <div id="resumo-itens" class="resumo">Nenhum item selecionado ainda.</div>
-      <p class="total">Total: <strong id="valor-total">R$ 0,00</strong></p>
+
+      <div class="valores-resumo">
+        <p>Subtotal dos itens: <strong id="valor-subtotal">R$ 0,00</strong></p>
+        <p>Taxa de entrega: <strong id="valor-entrega">R$ 0,00</strong></p>
+        <p class="total">Total: <strong id="valor-total">R$ 0,00</strong></p>
+      </div>
 
       <form onsubmit="enviarWhatsApp(event)">
         <label>Seu nome:
           <input type="text" id="cliente-nome" placeholder="Ex.: João Silva" required>
         </label>
 
-        <label>Endereço de entrega:
+        <label>Região / bairro para entrega:
+          <select id="cliente-regiao" onchange="atualizarResumo()" required>
+            <?php foreach ($taxasEntrega as $itemTaxa): ?>
+              <option value="<?= htmlspecialchars($itemTaxa['id'], ENT_QUOTES, 'UTF-8') ?>">
+                <?= htmlspecialchars($itemTaxa['regiao'], ENT_QUOTES, 'UTF-8') ?>
+                (<?= $itemTaxa['taxa'] > 0 ? 'R$ ' . number_format($itemTaxa['taxa'], 2, ',', '.') : 'Grátis' ?>)
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+
+        <label>Endereço completo:
           <input type="text" id="cliente-endereco" placeholder="Rua, número, bairro, complemento" required>
         </label>
 
@@ -175,13 +215,18 @@ $extras = [
   <script>
     const cardapio = <?= json_encode($cardapio, JSON_UNESCAPED_UNICODE) ?>;
     const extras = <?= json_encode($extras, JSON_UNESCAPED_UNICODE) ?>;
+    const taxasEntrega = <?= json_encode($taxasEntrega, JSON_UNESCAPED_UNICODE) ?>;
     const whatsappNumber = <?= json_encode($whatsappNumber) ?>;
 
-    // Chave no carrinho: "prato-1-Media", "prato-1-Grande", "extra-refri-lata"
     const carrinho = {};
 
     function formatarMoeda(valor) {
       return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function obterRegiaoSelecionada() {
+      const regiaoId = document.getElementById('cliente-regiao').value;
+      return taxasEntrega.find(r => r.id === regiaoId) || taxasEntrega[0];
     }
 
     function atualizarPrecoCard(pratoId) {
@@ -230,26 +275,37 @@ $extras = [
 
     function atualizarResumo() {
       const resumoEl = document.getElementById('resumo-itens');
+      const subtotalEl = document.getElementById('valor-subtotal');
+      const entregaEl = document.getElementById('valor-entrega');
       const totalEl = document.getElementById('valor-total');
+
       const itens = Object.values(carrinho);
+      const regiao = obterRegiaoSelecionada();
+      const taxaEntrega = itens.length > 0 ? Number(regiao.taxa) : 0;
 
       if (itens.length === 0) {
         resumoEl.innerHTML = 'Nenhum item selecionado ainda.';
-        totalEl.textContent = 'R$ 0,00';
+        subtotalEl.textContent = formatarMoeda(0);
+        entregaEl.textContent = formatarMoeda(taxaEntrega);
+        totalEl.textContent = formatarMoeda(0);
         return;
       }
 
-      let total = 0;
+      let subtotal = 0;
       let html = '<ul>';
       itens.forEach(item => {
-        const subtotal = item.preco * item.qtd;
-        total += subtotal;
-        html += `<li>${item.qtd}x ${item.nome} — ${formatarMoeda(subtotal)}</li>`;
+        const itemSubtotal = item.preco * item.qtd;
+        subtotal += itemSubtotal;
+        html += `<li>${item.qtd}x ${item.nome} — ${formatarMoeda(itemSubtotal)}</li>`;
       });
       html += '</ul>';
 
+      const totalGeral = subtotal + taxaEntrega;
+
       resumoEl.innerHTML = html;
-      totalEl.textContent = formatarMoeda(total);
+      subtotalEl.textContent = formatarMoeda(subtotal);
+      entregaEl.textContent = taxaEntrega > 0 ? formatarMoeda(taxaEntrega) : 'Grátis';
+      totalEl.textContent = formatarMoeda(totalGeral);
     }
 
     function enviarWhatsApp(event) {
@@ -261,11 +317,12 @@ $extras = [
       }
 
       const nome = document.getElementById('cliente-nome').value.trim();
+      const regiao = obterRegiaoSelecionada();
       const endereco = document.getElementById('cliente-endereco').value.trim();
       const pagamento = document.getElementById('cliente-pagamento').value;
       const obs = document.getElementById('cliente-obs').value.trim();
 
-      let total = 0;
+      let subtotal = 0;
       let linhas = [
         `*Novo Pedido - ${document.title.split(' — ')[0]}*`,
         '',
@@ -273,13 +330,18 @@ $extras = [
       ];
 
       itens.forEach(item => {
-        const subtotal = item.preco * item.qtd;
-        total += subtotal;
-        linhas.push(`• ${item.qtd}x ${item.nome} (${formatarMoeda(subtotal)})`);
+        const itemSubtotal = item.preco * item.qtd;
+        subtotal += itemSubtotal;
+        linhas.push(`• ${item.qtd}x ${item.nome} (${formatarMoeda(itemSubtotal)})`);
       });
 
+      const taxaEntrega = Number(regiao.taxa);
+      const totalGeral = subtotal + taxaEntrega;
+
       linhas.push('');
-      linhas.push(`*Total:* ${formatarMoeda(total)}`);
+      linhas.push(`*Subtotal:* ${formatarMoeda(subtotal)}`);
+      linhas.push(`*Entrega (${regiao.regiao}):* ${taxaEntrega > 0 ? formatarMoeda(taxaEntrega) : 'Grátis'}`);
+      linhas.push(`*Total:* ${formatarMoeda(totalGeral)}`);
       linhas.push(`*Cliente:* ${nome}`);
       linhas.push(`*Endereço:* ${endereco}`);
       linhas.push(`*Pagamento:* ${pagamento}`);
@@ -288,6 +350,8 @@ $extras = [
       const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(linhas.join('\n'))}`;
       window.open(url, '_blank');
     }
+
+    atualizarResumo();
   </script>
 </body>
 </html>

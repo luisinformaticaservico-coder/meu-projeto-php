@@ -187,4 +187,16 @@ form textarea {
   margin-top: 1.5rem;
 }
 
+.valores-resumo {
+  margin-bottom: 1rem;
+  font-size: 0.95rem;
+}
+
+.valores-resumo p {
+  margin-bottom: 0.3rem;
+}
+
+
+
+
 }
