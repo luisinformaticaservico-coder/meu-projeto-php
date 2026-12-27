@@ -166,4 +166,25 @@ form textarea {
   padding: 1.5rem 1rem;
   font-size: 0.85rem;
   color: #777;
+
+  .label-tamanho {
+  display: block;
+  font-size: 0.85rem;
+  color: #444;
+  margin-bottom: 0.5rem;
+}
+
+.label-tamanho select {
+  margin-top: 0.25rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.9rem;
+}
+
+.titulo-extras {
+  margin-top: 1.5rem;
+}
+
 }

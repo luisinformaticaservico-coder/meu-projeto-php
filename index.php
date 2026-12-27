@@ -2,39 +2,71 @@
 date_default_timezone_set('America/Sao_Paulo');
 
 $appName = getenv('APP_NAME') ?: ($_ENV['APP_NAME'] ?? 'Bom Demais Marmitaria');
-$whatsappNumber = getenv('WHATSAPP_NUMBER') ?: ($_ENV['WHATSAPP_NUMBER'] ?? '5511970141821'); // DDI + DDD + Número (só números)
+$whatsappNumber = getenv('WHATSAPP_NUMBER') ?: ($_ENV['WHATSAPP_NUMBER'] ?? '5511999999999'); // DDI + DDD + Número (só números)
 
-// Cardápio organizado em PHP (fácil de editar e adicionar novos pratos!)
 $cardapio = [
     [
         'id' => 1,
         'nome' => 'Marmitex Executiva',
         'descricao' => 'Arroz, feijão carioca, bife acebolado, batata frita e salada fresca.',
-        'preco' => 22.00,
+        'tamanhos' => [
+            'Media' => 22.00,
+            'Grande' => 27.00,
+        ],
     ],
     [
         'id' => 2,
         'nome' => 'Frango Grelhado Fitness',
         'descricao' => 'Filé de frango grelhado, arroz integral, feijão, legumes no vapor e salada.',
-        'preco' => 20.00,
+        'tamanhos' => [
+            'Media' => 20.00,
+            'Grande' => 25.00,
+        ],
     ],
     [
         'id' => 3,
         'nome' => 'Strogonoff de Frango',
         'descricao' => 'Strogonoff cremoso com champignon, arroz branco e batata palha crocante.',
-        'preco' => 23.00,
+        'tamanhos' => [
+            'Media' => 23.00,
+            'Grande' => 28.00,
+        ],
     ],
     [
         'id' => 4,
         'nome' => 'Feijoada Completa',
         'descricao' => 'Feijoada caseira com arroz branco, couve refogada, farofa e laranja.',
-        'preco' => 26.00,
+        'tamanhos' => [
+            'Media' => 26.00,
+            'Grande' => 32.00,
+        ],
     ],
     [
         'id' => 5,
         'nome' => 'Marmitex Vegetariana',
         'descricao' => 'Escondidinho de legumes, arroz, feijão, salada colorida e farofa.',
-        'preco' => 21.00,
+        'tamanhos' => [
+            'Media' => 21.00,
+            'Grande' => 26.00,
+        ],
+    ],
+];
+
+$extras = [
+    [
+        'id' => 'refri-lata',
+        'nome' => 'Refrigerante Lata',
+        'preco' => 6.00,
+    ],
+    [
+        'id' => 'suco-natural',
+        'nome' => 'Suco Natural (300ml)',
+        'preco' => 8.00,
+    ],
+    [
+        'id' => 'ovo-frito',
+        'nome' => 'Ovo Frito Extra',
+        'preco' => 3.00,
     ],
 ];
 ?>
@@ -57,16 +89,48 @@ $cardapio = [
       <h2>Nosso Cardápio</h2>
       <div class="grid-pratos">
         <?php foreach ($cardapio as $prato): ?>
+          <?php $primeiraChave = array_key_first($prato['tamanhos']); ?>
           <article class="card-prato">
             <div class="info">
               <h3><?= htmlspecialchars($prato['nome'], ENT_QUOTES, 'UTF-8') ?></h3>
               <p><?= htmlspecialchars($prato['descricao'], ENT_QUOTES, 'UTF-8') ?></p>
-              <strong class="preco">R$ <?= number_format($prato['preco'], 2, ',', '.') ?></strong>
+
+              <label class="label-tamanho">
+                Tamanho:
+                <select id="tam-<?= $prato['id'] ?>" onchange="atualizarPrecoCard(<?= $prato['id'] ?>)">
+                  <?php foreach ($prato['tamanhos'] as $tamanho => $preco): ?>
+                    <option value="<?= htmlspecialchars($tamanho, ENT_QUOTES, 'UTF-8') ?>">
+                      <?= htmlspecialchars($tamanho, ENT_QUOTES, 'UTF-8') ?> — R$ <?= number_format($preco, 2, ',', '.') ?>
+                    </option>
+                  <?php endforeach; ?>
+                </select>
+              </label>
+
+              <strong class="preco" id="preco-card-<?= $prato['id'] ?>">
+                R$ <?= number_format($prato['tamanhos'][$primeiraChave], 2, ',', '.') ?>
+              </strong>
             </div>
             <div class="controles">
-              <button type="button" onclick="alterarQtd(<?= $prato['id'] ?>, -1)">−</button>
-              <span id="qtd-<?= $prato['id'] ?>">0</span>
-              <button type="button" onclick="alterarQtd(<?= $prato['id'] ?>, 1)">+</button>
+              <button type="button" onclick="alterarQtdPrato(<?= $prato['id'] ?>, -1)">−</button>
+              <span id="qtd-prato-<?= $prato['id'] ?>">0</span>
+              <button type="button" onclick="alterarQtdPrato(<?= $prato['id'] ?>, 1)">+</button>
+            </div>
+          </article>
+        <?php endforeach; ?>
+      </div>
+
+      <h2 class="titulo-extras">Bebidas e Extras</h2>
+      <div class="grid-pratos">
+        <?php foreach ($extras as $extra): ?>
+          <article class="card-prato">
+            <div class="info">
+              <h3><?= htmlspecialchars($extra['nome'], ENT_QUOTES, 'UTF-8') ?></h3>
+              <strong class="preco">R$ <?= number_format($extra['preco'], 2, ',', '.') ?></strong>
+            </div>
+            <div class="controles">
+              <button type="button" onclick="alterarQtdExtra('<?= htmlspecialchars($extra['id'], ENT_QUOTES, 'UTF-8') ?>', -1)">−</button>
+              <span id="qtd-extra-<?= htmlspecialchars($extra['id']) ?>">0</span>
+              <button type="button" onclick="alterarQtdExtra('<?= htmlspecialchars($extra['id'], ENT_QUOTES, 'UTF-8') ?>', 1)">+</button>
             </div>
           </article>
         <?php endforeach; ?>
@@ -110,31 +174,66 @@ $cardapio = [
 
   <script>
     const cardapio = <?= json_encode($cardapio, JSON_UNESCAPED_UNICODE) ?>;
+    const extras = <?= json_encode($extras, JSON_UNESCAPED_UNICODE) ?>;
     const whatsappNumber = <?= json_encode($whatsappNumber) ?>;
+
+    // Chave no carrinho: "prato-1-Media", "prato-1-Grande", "extra-refri-lata"
     const carrinho = {};
 
     function formatarMoeda(valor) {
       return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
-    function alterarQtd(id, delta) {
-      const atual = carrinho[id] || 0;
+    function atualizarPrecoCard(pratoId) {
+      const prato = cardapio.find(p => p.id === pratoId);
+      const tamanho = document.getElementById(`tam-${pratoId}`).value;
+      const preco = prato.tamanhos[tamanho];
+      document.getElementById(`preco-card-${pratoId}`).textContent = formatarMoeda(preco);
+    }
+
+    function alterarQtdPrato(pratoId, delta) {
+      const prato = cardapio.find(p => p.id === pratoId);
+      const tamanho = document.getElementById(`tam-${pratoId}`).value;
+      const preco = prato.tamanhos[tamanho];
+      const chave = `prato-${pratoId}-${tamanho}`;
+      const label = `${prato.nome} (${tamanho})`;
+
+      const atual = carrinho[chave] ? carrinho[chave].qtd : 0;
       const novo = Math.max(0, atual + delta);
+
       if (novo === 0) {
-        delete carrinho[id];
+        delete carrinho[chave];
       } else {
-        carrinho[id] = novo;
+        carrinho[chave] = { nome: label, preco: preco, qtd: novo };
       }
-      document.getElementById(`qtd-${id}`).textContent = novo;
+
+      document.getElementById(`qtd-prato-${pratoId}`).textContent = novo;
+      atualizarResumo();
+    }
+
+    function alterarQtdExtra(extraId, delta) {
+      const extra = extras.find(e => e.id === extraId);
+      const chave = `extra-${extraId}`;
+
+      const atual = carrinho[chave] ? carrinho[chave].qtd : 0;
+      const novo = Math.max(0, atual + delta);
+
+      if (novo === 0) {
+        delete carrinho[chave];
+      } else {
+        carrinho[chave] = { nome: extra.nome, preco: extra.preco, qtd: novo };
+      }
+
+      document.getElementById(`qtd-extra-${extraId}`).textContent = novo;
       atualizarResumo();
     }
 
     function atualizarResumo() {
       const resumoEl = document.getElementById('resumo-itens');
       const totalEl = document.getElementById('valor-total');
-      const ids = Object.keys(carrinho);
+      const itens = Object.values(carrinho);
 
-      if (ids.length === 0) {
+      if (itens.length === 0) {
         resumoEl.innerHTML = 'Nenhum item selecionado ainda.';
         totalEl.textContent = 'R$ 0,00';
         return;
@@ -142,12 +241,10 @@ $cardapio = [
 
       let total = 0;
       let html = '<ul>';
-      ids.forEach(id => {
-        const prato = cardapio.find(p => p.id == id);
-        const qtd = carrinho[id];
-        const subtotal = prato.preco * qtd;
+      itens.forEach(item => {
+        const subtotal = item.preco * item.qtd;
         total += subtotal;
-        html += `<li>${qtd}x ${prato.nome} — ${formatarMoeda(subtotal)}</li>`;
+        html += `<li>${item.qtd}x ${item.nome} — ${formatarMoeda(subtotal)}</li>`;
       });
       html += '</ul>';
 
@@ -157,9 +254,9 @@ $cardapio = [
 
     function enviarWhatsApp(event) {
       event.preventDefault();
-      const ids = Object.keys(carrinho);
-      if (ids.length === 0) {
-        alert('Escolha pelo menos uma marmitex antes de enviar o pedido.');
+      const itens = Object.values(carrinho);
+      if (itens.length === 0) {
+        alert('Escolha pelo menos um item antes de enviar o pedido.');
         return;
       }
 
@@ -175,12 +272,10 @@ $cardapio = [
         '*Itens:*'
       ];
 
-      ids.forEach(id => {
-        const prato = cardapio.find(p => p.id == id);
-        const qtd = carrinho[id];
-        const subtotal = prato.preco * qtd;
+      itens.forEach(item => {
+        const subtotal = item.preco * item.qtd;
         total += subtotal;
-        linhas.push(`• ${qtd}x ${prato.nome} (${formatarMoeda(subtotal)})`);
+        linhas.push(`• ${item.qtd}x ${item.nome} (${formatarMoeda(subtotal)})`);
       });
 
       linhas.push('');
