@@ -8,8 +8,8 @@ $cardapio = [
         'nome' => 'Marmitex Executiva',
         'descricao' => 'Arroz, feijão carioca, bife acebolado, batata frita e salada fresca.',
         'tamanhos' => [
-            'Media' => 22.00,
-            'Grande' => 27.00,
+            'Media' => 72.00,
+            'Grande' => 102.00,
         ],
     ],
     [
